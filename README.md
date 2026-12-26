@@ -1,2 +1,2 @@
 # openssl-practice  
-Practice or learn about how to use openSSL.  
+Practice or learn how to use openSSL.  
