@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<!--
+OpenSSL fundamentals created by Stan Pieklo and Claude AI Sonet 5.5 on 12/12/26;
+updated 12/25/26 to add light/dark mode and download save progress ability; 
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keymaster: learn OpenSSL by playing</title>
+<meta name="claude:search" content="An interactive game that teaches OpenSSL command-line basics. Players type real openssl commands for nineteen missions: generating keys, CSRs, certificates, hashes, encryption, random bytes, TLS checks, public-key encryption and digital signatures. Navy and blue look, XP and ranks, hints, flag explanations. Similar to a typing-based CLI tutorial or wargame.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>
+/* Apply a saved theme before the page paints */
+try{var t=localStorage.getItem("pbq-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}
+</script>
+<style>
+:root{--bg:#eef1f5;--panel:#fff;--ink:#16202c;--mute:#566474;--line:#c9d1dc;--accent:#1f4e9e;--accent-ink:#fff;--accent-bg:#dfe8f7;--ok:#12703a;--bad:#a4281e;--term:#0d1320;--termtx:#a9c8ff;--termdim:#a5b0c5;color-scheme:light;
+box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1320;--panel:#172033;--ink:#e8ecf4;--mute:#a5b0c5;--line:#34425f;--accent:#8ab4f8;--accent-ink:#0b1730;--accent-bg:#22345c;--ok:#6fd49a;--bad:#ff9a8f;--term:#090e18;--termtx:#a9c8ff;--termdim:#a5b0c5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1320;--panel:#172033;--ink:#e8ecf4;--mute:#a5b0c5;--line:#34425f;--accent:#8ab4f8;--accent-ink:#0b1730;--accent-bg:#22345c;--ok:#6fd49a;--bad:#ff9a8f;--term:#090e18;--termtx:#a9c8ff;--termdim:#a5b0c5;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+header{background:#14213d;color:#fff;border-bottom:1px solid #33456f;padding-top:env(safe-area-inset-top,0px)}
+.band{max-width:1040px;margin:0 auto;padding:22px 16px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1;margin:0;font-weight:800;letter-spacing:-.03em}
+h1 small{display:block;font-size:1rem;font-weight:400;letter-spacing:0;color:var(--mute);margin-top:8px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;align-items:center}a.b{display:inline-block;text-decoration:none;font:600 15px "Bricolage Grotesque",sans-serif;border-radius:10px;padding:9px 16px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}a.b.ghost{background:transparent;color:var(--ink);border-color:var(--line)}a.b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.chip b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:255px 1fr;gap:20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+nav{display:flex;flex-direction:column;gap:6px}
+nav button{display:flex;gap:10px;align-items:center;text-align:left;background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font:inherit;cursor:pointer}
+@media(max-width:760px){nav{flex-direction:row;overflow-x:auto;padding-bottom:6px}nav button{flex:0 0 auto;white-space:nowrap}}
+nav button[aria-current="true"]{background:var(--panel);border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+nav button:disabled{opacity:.45;cursor:not-allowed}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--mute);flex:none}
+.dot.done{background:var(--accent);border-color:var(--accent)}
+main{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+h2{margin:0 0 6px;font-size:1.6rem;letter-spacing:-.02em}
+.lock{width:46px;flex:none;color:var(--mute)}
+.lock .sh{transition:transform .5s cubic-bezier(.3,1.5,.5,1);transform-origin:34px 26px;stroke:currentColor}
+.lock rect,.lock circle{fill:currentColor}
+.lock.open{color:var(--ok)}
+.lock.open .sh{transform:translateY(-7px) rotate(-28deg)}
+.task{background:var(--accent-bg);border-radius:10px;padding:12px 14px;margin:14px 0;font-weight:600}
+.term{background:var(--term);border-radius:12px;padding:14px;font:500 14px/1.6 "IBM Plex Mono",ui-monospace,monospace;color:var(--termtx);min-height:170px;max-height:330px;overflow:auto}
+.term .cmd{color:var(--termtx)}.term .res{color:var(--termdim);white-space:pre-wrap;margin:0 0 8px}.term .err{color:#ff9d8a;margin:0 0 8px}
+.prompt{display:flex;gap:8px;align-items:center}
+.prompt input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--termtx);font:inherit;caret-color:var(--termtx)}
+.term:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+button.b{font:600 15px "Bricolage Grotesque",sans-serif;border-radius:10px;padding:9px 16px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+button.b.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#fb{min-height:1.5em;margin:10px 0 0;font-weight:600}
+#fb.ok{color:var(--ok)}#fb.bad{color:var(--bad)}
+.hint{color:var(--mute);margin:8px 0 0}
+.hint code,.tip code{font-family:"IBM Plex Mono",monospace;background:var(--bg);padding:1px 6px;border-radius:5px}
+.res-box{margin-top:18px;border-top:1px dashed var(--line);padding-top:16px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:10px 0}
+dt{font:500 14px "IBM Plex Mono",monospace;color:var(--accent)}dd{margin:0}
+.tip{color:var(--mute)}
+.win{text-align:center;padding:24px 8px}
+.win h2{font-size:2rem}
+.gt-wrap{overflow-x:auto}.gt{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:15px}.gt th,.gt td{text-align:left;padding:6px 12px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}.gt td:first-child{font:500 14px "IBM Plex Mono",monospace;color:var(--accent);white-space:nowrap}.gt code,main p code{font-family:"IBM Plex Mono",monospace;background:var(--bg);padding:1px 6px;border-radius:5px}h3{margin:20px 0 4px;font-size:1.15rem}
+header h1 small{color:#c3cde0}
+header .chip{background:#1f2f55;border-color:#3d5080;color:#fff}
+header .chip b{color:#8ab4f8}
+header a.b.ghost,header button.b.ghost{color:#fff;border-color:#8d9cc0}
+header a.b.ghost:hover,header button.b.ghost:hover{background:#24365f}
+header a.b:focus-visible,header button:focus-visible{outline-color:#8ab4f8}
+.steps{margin:4px 0 12px;padding-left:24px}.steps li{margin-bottom:4px}main p:has(+.steps){margin-bottom:0}
+#warn{width:min(420px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px}
+#warn::backdrop{background:rgba(5,9,18,.65)}
+#warn h2{font-size:1.3rem}#warn p{margin:0}
+#warn .row{justify-content:flex-end;margin-top:20px}
+@media(prefers-reduced-motion:reduce){.lock .sh{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="band">
+<h1>Keymaster<small>Type real OpenSSL commands. Open nineteen locks.</small></h1>
+<div class="stats"><span class="chip">XP <b id="xp">0</b></span><span class="chip" id="rank">Apprentice</span><a class="b ghost" id="homeLink" href="https://cybit-prof.github.io">Home</a><button class="b ghost" id="themeBtn" type="button">Dark mode</button><button class="b ghost" id="dl" type="button">Download progress</button><button class="b ghost" id="ld" type="button">Load progress</button><button class="b ghost" id="rst" type="button">Reset</button><input type="file" id="ldFile" accept=".html,.htm,.json,text/html,application/json" hidden></div>
+</div>
+</header>
+<div class="wrap">
+<div class="grid">
+<nav id="nav" aria-label="Missions"></nav>
+<main id="main"></main>
+</div>
+</div>
+<dialog id="warn" aria-labelledby="warnT" aria-describedby="warnP"><h2 id="warnT"></h2><p id="warnP"></p><div class="row"><button class="b ghost" id="warnNo" type="button">Cancel</button><button class="b" id="warnYes" type="button"></button></div></dialog>
+<script type="application/json" id="saved"></script>
+<script>
+/* A clean copy of this page, taken before the game draws anything, used by Download progress */
+const PAGE=document.documentElement.cloneNode(true);
+const L=[
+{t:"Forge a private key",s:"Every certificate starts with a secret. You need a fresh RSA private key for your new web server.",g:"Generate a 2048-bit RSA key and save it as server.key.",
+ok:[[/^openssl genrsa\b/,"the genrsa subcommand"],[/-out \S+/,"-out with a filename"],[/\b(2048|3072|4096)\b/,"a key size such as 2048"]],
+h:"The subcommand that makes RSA keys is <code>genrsa</code>. Name the file with <code>-out</code>, then end with the size in bits.",ans:"openssl genrsa -out server.key 2048",
+out:"Generating RSA private key, 2048 bit long modulus\n..........+++\ne is 65537 (0x10001)",
+a:[["genrsa","Generate an RSA private key"],["-out server.key","Write the key to this file"],["2048","Key length in bits"]],tip:"Never share server.key. Anyone holding it can impersonate your server."},
+{t:"Request a certificate",s:"A Certificate Authority wants proof you own the key. You send a Certificate Signing Request (CSR).",g:"Create a CSR called server.csr from server.key.",
+ok:[[/^openssl req\b/,"the req subcommand"],[/-new\b/,"-new"],[/-key \S+/,"-key with your private key"],[/-out \S+/,"-out with a filename"]],
+h:"Use <code>openssl req</code> with <code>-new</code> to start a request, <code>-key</code> to sign it, and <code>-out</code> for the file.",ans:"openssl req -new -key server.key -out server.csr",
+out:"You are about to be asked to enter information that will be\nincorporated into your certificate request.\nCountry Name (2 letter code) [AU]: US\nCommon Name (e.g. server FQDN): example.com\n...\nwrote server.csr",
+a:[["req","Work with certificate requests"],["-new","Create a new request"],["-key server.key","Sign it with this private key"],["-out server.csr","Save the request here"]],tip:"The Common Name (or better, a SAN) must match the hostname people visit."},
+{t:"Be your own authority",s:"For local testing you don’t need a CA. A self-signed certificate does the job, and you can make key and cert in one go.",g:"Make a self-signed cert valid 365 days: new RSA 2048 key to key.pem, cert to cert.pem.",
+ok:[[/^openssl req\b/,"the req subcommand"],[/-x509\b/,"-x509"],[/-newkey rsa:\d+/,"-newkey rsa:2048"],[/-keyout \S+/,"-keyout"],[/-out \S+/,"-out"],[/-days \d+/,"-days 365"]],
+h:"<code>-x509</code> outputs a certificate instead of a request. <code>-newkey rsa:2048</code> makes the key, <code>-keyout</code> saves it, <code>-days</code> sets validity. Add <code>-nodes</code> to skip the passphrase.",ans:"openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 365",
+out:"Generating a RSA private key\n.....+++++\nwriting new private key to 'key.pem'\n-----",
+a:[["-x509","Output a certificate, not a CSR"],["-newkey rsa:2048","Create a new key at the same time"],["-nodes","Don’t encrypt the key with a passphrase"],["-keyout / -out","Where the key and certificate go"],["-days 365","How long the cert stays valid"]],tip:"Browsers will warn about self-signed certs. That’s expected."},
+{t:"Read the fine print",s:"A colleague sent you cert.pem. Before you trust it, you want to see who it names and when it expires.",g:"Print the full human-readable text of cert.pem without dumping the raw encoded block.",
+ok:[[/^openssl x509\b/,"the x509 subcommand"],[/-in \S+/,"-in with the certificate"],[/-text\b/,"-text"],[/-noout\b/,"-noout"]],
+h:"<code>openssl x509 -in FILE</code> reads a certificate. <code>-text</code> prints details and <code>-noout</code> hides the base64 blob.",ans:"openssl x509 -in cert.pem -text -noout",
+out:"Certificate:\n  Data:\n    Version: 3 (0x2)\n    Issuer: CN = example.com\n    Validity\n      Not Before: Dec 12 2026 GMT\n      Not After : Dec 12 2027 GMT\n    Subject: CN = example.com\n    Public Key Algorithm: rsaEncryption (2048 bit)",
+a:[["x509","Work with X.509 certificates"],["-in cert.pem","Input file"],["-text","Print decoded fields"],["-noout","Skip the PEM output"]],tip:"Check Issuer, Subject, validity dates and Subject Alternative Name first."},
+{t:"Fingerprint a file",s:"You downloaded an installer. The vendor publishes a SHA-256 checksum. Time to compare.",g:"Compute the SHA-256 hash of installer.zip.",
+ok:[[/^openssl (dgst\b.*-sha256|sha256)\b/,"dgst with -sha256"],[/(sha256)\s+(-\S+\s+)*[^-\s]\S*$/,"a filename at the end"]],
+h:"The digest subcommand is <code>dgst</code>. Pick the algorithm with a flag like <code>-sha256</code>, then give the file.",ans:"openssl dgst -sha256 installer.zip",
+out:"SHA2-256(installer.zip)= 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+a:[["dgst","Compute a message digest"],["-sha256","Use the SHA-256 algorithm"],["installer.zip","File to hash"]],tip:"Avoid MD5 and SHA-1 for security. Collisions are practical."},
+{t:"Lock a file",s:"secret.txt holds a password list. Encrypt it with a passphrase before it goes in the cloud.",g:"Encrypt secret.txt into secret.enc with AES-256-CBC, using the modern key derivation PBKDF2.",
+ok:[[/^openssl enc\b/,"the enc subcommand"],[/-aes-?(128|192|256)(-\w+)?/,"an AES cipher like -aes-256-cbc"],[/-pbkdf2\b/,"-pbkdf2"],[/-in \S+/,"-in"],[/-out \S+/,"-out"]],
+h:"<code>openssl enc</code> encrypts. Name the cipher as a flag (<code>-aes-256-cbc</code>), add <code>-pbkdf2</code> and <code>-salt</code>, then <code>-in</code> and <code>-out</code>.",ans:"openssl enc -aes-256-cbc -pbkdf2 -salt -in secret.txt -out secret.enc",
+out:"enter AES-256-CBC encryption password:\nVerifying - enter AES-256-CBC encryption password:",
+a:[["enc","Symmetric encryption tool"],["-aes-256-cbc","Cipher and mode"],["-pbkdf2","Strong password-to-key derivation"],["-salt","Random salt so equal passwords differ"],["-in / -out","Source and result files"]],tip:"For new work, consider an authenticated mode or a tool like age. Plain CBC doesn’t detect tampering."},
+{t:"Unlock it again",s:"Weeks later you need secret.txt back. Same cipher, same password, one extra flag.",g:"Decrypt secret.enc into secret.txt using AES-256-CBC with PBKDF2.",
+ok:[[/^openssl enc\b/,"the enc subcommand"],[/\s-d\b/,"-d for decrypt"],[/-aes-?(128|192|256)(-\w+)?/,"the same AES cipher"],[/-pbkdf2\b/,"-pbkdf2 (must match)"],[/-in \S+/,"-in"],[/-out \S+/,"-out"]],
+h:"Reuse your encrypt command and add <code>-d</code>. Swap the file names so <code>-in</code> is the encrypted file.",ans:"openssl enc -d -aes-256-cbc -pbkdf2 -in secret.enc -out secret.txt",
+out:"enter AES-256-CBC decryption password:\n(secret.txt restored)",
+a:[["-d","Decrypt instead of encrypt"],["-aes-256-cbc -pbkdf2","Must match the settings used to encrypt"],["-in secret.enc","Encrypted input"],["-out secret.txt","Recovered output"]],tip:"A wrong password usually gives “bad decrypt”. Mismatched flags give the same error."},
+{t:"Roll the dice",s:"Your app needs a random 32-character API token. Don’t invent one by hand.",g:"Print 16 random bytes as hexadecimal.",
+ok:[[/^openssl rand\b/,"the rand subcommand"],[/-(hex|base64)\b/,"-hex (or -base64)"],[/\b\d+\s*$/,"a byte count at the end"]],
+h:"<code>openssl rand</code> takes an output format flag and the number of bytes. 16 bytes in hex is 32 characters.",ans:"openssl rand -hex 16",
+out:"3f9a1c7e5b2d48a09c6e1f7d2b8a4c05",
+a:[["rand","Cryptographically secure random bytes"],["-hex","Print as hex text"],["16","Number of bytes"]],tip:"Use <code>-base64</code> for shorter text tokens."},
+{t:"Knock on a server",s:"A site’s HTTPS seems broken. Open a raw TLS connection and look at what it presents.",g:"Connect to example.com on port 443 with the TLS client.",
+ok:[[/^openssl s_client\b/,"the s_client subcommand"],[/-connect \S+:\d+/,"-connect host:port"]],
+h:"The tool is <code>s_client</code>. Point it with <code>-connect host:port</code>. Add <code>-servername</code> if the server hosts many sites.",ans:"openssl s_client -connect example.com:443 -servername example.com",
+out:"CONNECTED(00000003)\ndepth=2 C = US, O = DigiCert Inc\nverify return:1\n---\nCertificate chain\n 0 s:CN = example.com\n   i:C = US, O = DigiCert Inc, CN = DigiCert TLS RSA SHA256 2020 CA1\n---\nProtocol  : TLSv1.3\nCipher    : TLS_AES_256_GCM_SHA384",
+a:[["s_client","A generic TLS/SSL client for debugging"],["-connect example.com:443","Host and port to dial"],["-servername","Send SNI so the right cert is returned"]],tip:"Press Ctrl+D or pipe from <code>/dev/null</code> so it exits instead of waiting."},
+{t:"Watch the clock",s:"Expired certificates cause outages. Check when cert.pem stops being valid.",g:"Print only the expiry date of cert.pem.",
+ok:[[/^openssl x509\b/,"the x509 subcommand"],[/-in \S+/,"-in with the certificate"],[/-enddate\b/,"-enddate"]],
+h:"Same subcommand as before, but ask for one field with <code>-enddate</code>. Add <code>-noout</code> to keep the output clean.",ans:"openssl x509 -in cert.pem -noout -enddate",
+out:"notAfter=Dec 12 12:00:00 2027 GMT",
+a:[["x509 -in cert.pem","Open the certificate"],["-noout","No PEM block"],["-enddate","Show the expiry only"]],tip:"<code>-checkend 86400</code> exits non-zero if the cert expires within a day. Great for monitoring scripts."},
+{t:"Trace the chain of trust",s:"Your server cert was issued by an intermediate CA, which was issued by a root. A browser walks that chain. You can walk it too.",g:"Verify server.pem against the trusted root root.pem, supplying intermediate.pem as an untrusted intermediate.",
+ok:[[/^openssl verify\b/,"the verify subcommand"],[/-CAfile \S+/,"-CAfile with the root certificate"],[/-untrusted \S+/,"-untrusted with the intermediate"],[/^openssl verify(?: -(?:CAfile|untrusted) \S+)* [^-\s]\S*$/,"the certificate to check as the last argument"]],
+h:"Use <code>openssl verify</code>. <code>-CAfile</code> points to the root you trust, <code>-untrusted</code> to the intermediate, and the certificate to test goes last.",ans:"openssl verify -CAfile root.pem -untrusted intermediate.pem server.pem",
+out:"server.pem: OK",
+a:[["verify","Validate a certificate chain"],["-CAfile root.pem","The root you explicitly trust"],["-untrusted intermediate.pem","Helper certs used to build the path, but not trusted on their own"],["server.pem","The certificate being checked"]],tip:"Error 20, unable to get local issuer certificate, usually means a missing intermediate. Servers should send the full chain."},
+{t:"Pack a PKCS#12 bundle",s:"A Windows admin, a Java keystore and a mail gateway all want your key and certificate in a single password-protected file.",g:"Export server.key and server.pem into one bundle called server.p12.",
+ok:[[/^openssl pkcs12\b/,"the pkcs12 subcommand"],[/-export\b/,"-export"],[/-inkey \S+/,"-inkey with the private key"],[/-in \S+/,"-in with the certificate"],[/-out \S+/,"-out with the .p12 name"]],
+h:"<code>openssl pkcs12 -export</code> builds the bundle. Give the key with <code>-inkey</code>, the certificate with <code>-in</code>, and the result with <code>-out</code>.",ans:"openssl pkcs12 -export -inkey server.key -in server.pem -out server.p12",
+out:"Enter Export Password:\nVerifying - Enter Export Password:\n(wrote server.p12)",
+a:[["pkcs12","Work with PKCS#12 (.p12 / .pfx) bundles"],["-export","Create a bundle instead of reading one"],["-inkey server.key","Private key to include"],["-in server.pem","Certificate to include"],["-out server.p12","Bundle to write"]],tip:"Add -certfile chain.pem to include intermediates. To unpack a bundle later, run pkcs12 -in server.p12 -nodes -out all.pem."},
+{t:"Encrypt to plain text",s:"Encrypted files are binary, which can break when pasted into an email or a chat. Base64 turns them into ordinary letters, digits and a few symbols.",g:"Encrypt myfile.txt into encrypted.b64 with AES-256-CBC and PBKDF2, writing the output as Base64.",
+ok:[[/^openssl enc\b(?!.* -d\b)/,"the enc subcommand, encrypting rather than decrypting"],[/-aes-?(128|192|256)(-\w+)?/,"an AES cipher like -aes-256-cbc"],[/-pbkdf2\b/,"-pbkdf2"],[/\s-(base64|a)(?=\s|$)/,"-base64"],[/-in \S+/,"-in"],[/-out \S+/,"-out"]],
+h:"Start with the command from “Lock a file” and add <code>-base64</code>. The order of the options doesn’t matter.",ans:"openssl enc -aes-256-cbc -pbkdf2 -base64 -in myfile.txt -out encrypted.b64",
+out:"enter AES-256-CBC encryption password:\nVerifying - enter AES-256-CBC encryption password:\n\n$ cat encrypted.b64\nU2FsdGVkX1/QkpcjQnKT4sWTlqPiBLt6jz5gmjztPDsxmO5SzTQtmGKv962BJw1N\n2iL8fHo1Wyo6LvWb7uk0YQ==",
+a:[["enc -aes-256-cbc -pbkdf2","Same encryption as before"],["-base64","Write the result as text (A-Z, a-z, 0-9, + and /, with = as padding)"],["-in / -out","Source and result files"]],tip:"Run it twice and the output changes, even with the same file and password, because each run uses a new random salt. To decrypt, add <code>-d</code> and keep <code>-base64</code>."},
+{t:"Extract the public key",s:"private.pem holds both halves of your key pair. Colleagues need the public half so they can encrypt files for you and check your signatures.",g:"Extract the public key from private.pem and save it as public.pem.",
+ok:[[/^openssl (rsa|pkey)\b/,"the rsa subcommand"],[/-in \S+/,"-in with the private key"],[/-pubout\b/,"-pubout"],[/-out \S+/,"-out with a filename"]],
+h:"<code>openssl rsa</code> reads an existing key with <code>-in</code>. Add <code>-pubout</code> to output the public half, and <code>-out</code> to save it.",ans:"openssl rsa -in private.pem -pubout -out public.pem",
+out:"writing RSA key",
+a:[["rsa","Work with an existing RSA key"],["-in private.pem","Key to read"],["-pubout","Output the public key instead of the private key"],["-out public.pem","Save it here"]],tip:"public.pem is safe to share. Without <code>-pubout</code>, this command writes out your private key instead."},
+{t:"Lock the key itself",s:"Right now, anyone who copies private.pem can use it. Protect it with a passphrase so a stolen copy is useless.",g:"Encrypt private.pem with AES-256 and save the protected copy as key_aes256.pem.",
+ok:[[/^openssl (rsa|pkey)\b(?!.* -pubout\b)/,"the rsa subcommand, without -pubout"],[/-in \S+/,"-in with the private key"],[/\s-aes-?256(-cbc)?(?=\s|$)/,"-aes256"],[/-out \S+/,"-out with a filename"]],
+h:"Use <code>openssl rsa</code> again. This time add the cipher flag <code>-aes256</code>, then <code>-out</code> for the protected copy.",ans:"openssl rsa -in private.pem -aes256 -out key_aes256.pem",
+out:"writing RSA key\nEnter PEM pass phrase:\nVerifying - Enter PEM pass phrase:",
+a:[["rsa -in private.pem","Read the unprotected key"],["-aes256","Encrypt the key with AES-256 and a passphrase"],["-out key_aes256.pem","Save the protected key"]],tip:"The key pair doesn’t change, so the public key stays the same. The original private.pem is still unprotected, so delete it once the new copy works."},
+{t:"Encrypt with a public key",s:"You need to send a secret to someone you’ve never shared a password with. Encrypt it with their public key, and only their private key can open it.",g:"Encrypt myfile.txt with public.pem and save the result as file.bin.",
+ok:[[/^openssl pkeyutl\b/,"the pkeyutl subcommand"],[/-encrypt\b/,"-encrypt"],[/-inkey (?!private)\S+/,"-inkey with the public key"],[/-pubin\b/,"-pubin"],[/-in \S+/,"-in"],[/-out \S+/,"-out"]],
+h:"The subcommand is <code>pkeyutl</code> with <code>-encrypt</code>. Give the key with <code>-inkey</code>, and add <code>-pubin</code> to say it’s a public key.",ans:"openssl pkeyutl -encrypt -pubin -inkey public.pem -in myfile.txt -out file.bin",
+out:"(no message means it worked: file.bin is now encrypted)",
+a:[["pkeyutl","Encrypt, decrypt or sign with a key pair"],["-encrypt","Encrypt the input"],["-inkey public.pem","Key to use"],["-pubin","The key is a public key (a private key is assumed otherwise)"],["-in / -out","Source and result files"]],tip:"RSA only fits small inputs: 245 bytes with a 2048-bit key and the default padding. For bigger files, encrypt the file with AES and use RSA to protect the AES key."},
+{t:"Decrypt with a private key",s:"file.bin was encrypted with your public key. Your private key is the only one that can open it.",g:"Decrypt file.bin with private.pem and save the result as decrypted.txt.",
+ok:[[/^openssl pkeyutl\b/,"the pkeyutl subcommand"],[/-decrypt\b/,"-decrypt"],[/^(?!.* -pubin\b).*-inkey (?!public)\S+/,"-inkey with the private key, without -pubin"],[/-in \S+/,"-in"],[/-out \S+/,"-out"]],
+h:"Use <code>pkeyutl</code> with <code>-decrypt</code> and give the private key with <code>-inkey</code>. Leave out <code>-pubin</code>, since this isn’t a public key.",ans:"openssl pkeyutl -decrypt -inkey private.pem -in file.bin -out decrypted.txt",
+out:"\n$ cat decrypted.txt\nThis is a private key demo",
+a:[["pkeyutl -decrypt","Decrypt the input"],["-inkey private.pem","The matching private key"],["-in file.bin","Encrypted input"],["-out decrypted.txt","Recovered output"]],tip:"Encrypt with the public key, decrypt with the private key. The public key can’t undo its own encryption."},
+{t:"Sign a document",s:"You’re sending out sign.txt and people need to know it really came from you. A digital signature proves it.",g:"Sign sign.txt with private.pem using SHA-256, and save the signature in a file called signature.",
+ok:[[/^openssl dgst\b/,"the dgst subcommand"],[/-sha-?(256|384|512)\b/,"-sha256"],[/-sign (?!public)\S+/,"-sign with the private key"],[/-out \S+/,"-out with a filename"],[/^openssl dgst(?: -(?:sign|out|passin|keyform|sigopt) \S+| -(?!(?:sign|out|passin|keyform|sigopt) )\S+)* [^-\s]\S*$/,"the document to sign as the last argument"]],
+h:"<code>openssl dgst</code> does more than hash. Pick <code>-sha256</code>, add <code>-sign</code> with your private key and <code>-out</code> for the signature, and put the document last.",ans:"openssl dgst -sha256 -sign private.pem -out signature sign.txt",
+out:"(no message means it worked: the signature is in a separate binary file)",
+a:[["dgst -sha256","Hash the document with SHA-256"],["-sign private.pem","Sign that hash with your private key"],["-out signature","Save the signature here"],["sign.txt","Document to sign"]],tip:"Signing doesn’t hide the document. Anyone can still read sign.txt; the signature only proves who signed it and that it hasn’t changed."},
+{t:"Catch a forgery",s:"A colleague receives sign.txt, your signature and your public key. They want to be sure nobody changed the document along the way.",g:"Verify sign.txt against the file signature using public.pem and SHA-256.",
+ok:[[/^openssl dgst\b/,"the dgst subcommand"],[/-sha-?256\b/,"-sha256 (must match the signing hash)"],[/-verify (?!private)\S+/,"-verify with the public key"],[/-signature \S+/,"-signature with the signature file"],[/^openssl dgst(?: -(?:verify|signature|keyform|sigopt) \S+| -(?!(?:verify|signature|keyform|sigopt) )\S+)* [^-\s]\S*$/,"the document to check as the last argument"]],
+h:"Use <code>openssl dgst -sha256</code> again, with <code>-verify</code> for the public key and <code>-signature</code> for the signature file. The document goes last.",ans:"openssl dgst -sha256 -verify public.pem -signature signature sign.txt",
+out:"Verified OK\n\n(someone adds one word to sign.txt, and you run the same command again)\nVerification failure",
+a:[["dgst -sha256","Hash the document the same way the signer did"],["-verify public.pem","Check with the signer’s public key"],["-signature signature","The signature file"],["sign.txt","Document to check"]],tip:"Changing a single character, space or newline makes verification fail. Sign with the private key, verify with the public key."}
+];
+const $=id=>document.getElementById(id);
+/* Warn before Home or Reset, but only when there is progress to lose */
+const hasProgress=()=>st.some(x=>x.done||x.fail||x.hint);
+function warn(title,text,yes,action){$("warnT").textContent=title;$("warnP").textContent=text;$("warnYes").textContent=yes;$("warnYes").onclick=()=>{$("warn").close();if(action)action()};$("warnNo").onclick=()=>$("warn").close();$("warnNo").hidden=!action;$("warn").showModal();$(action?"warnNo":"warnYes").focus()}
+const notice=(title,text)=>warn(title,text,"OK");
+function resetGame(){st.forEach(x=>Object.assign(x,{done:false,hint:0,fail:0,pts:0}));xp=0;cur=0;intro=true;render()}
+document.getElementById("rst").onclick=()=>{if(hasProgress())warn("Reset the game?","This erases your XP, rank and all completed missions. To keep them, cancel and download your progress first.","Yes, reset",resetGame);else resetGame()};
+document.getElementById("homeLink").onclick=e=>{if(!hasProgress()||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();const url=e.currentTarget.href;warn("Leave this page?","Your progress will be lost unless you\u2019ve downloaded it.","Leave page",()=>{location.href=url})};
+/* Download the game as an HTML page with the progress stored inside, and load it back */
+$("dl").onclick=()=>{if(!hasProgress()){notice("Nothing to download yet","Try a mission first, then download your progress.");return}
+const data={app:"keymaster-openssl",version:1,savedAt:new Date().toISOString(),xp,missions:st.map(x=>({done:x.done,hint:x.hint,fail:x.fail,pts:x.pts}))};
+const page=PAGE.cloneNode(true),theme=document.documentElement.getAttribute("data-theme");
+if(theme)page.setAttribute("data-theme",theme);else page.removeAttribute("data-theme");
+page.querySelector("#saved").textContent=JSON.stringify(data);
+const url=URL.createObjectURL(new Blob(["<!DOCTYPE html>\n"+page.outerHTML],{type:"text/html"})),a=document.createElement("a");a.href=url;a.download="keymaster-progress.html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+function readSave(text){if(!text.trim().startsWith("{"))text=new DOMParser().parseFromString(text,"text/html").querySelector("#saved").textContent;
+const d=JSON.parse(text);if(d.app!=="keymaster-openssl"||!Array.isArray(d.missions)||!d.missions.length||d.missions.length>L.length)throw new Error("not a save file");
+const int=(v,max)=>Number.isInteger(v)?Math.min(max,Math.max(0,v)):0;let open=true;
+return L.map((_,i)=>{const x=d.missions[i]||{};open=open&&x.done===true;return{done:open,hint:int(x.hint,2),fail:int(x.fail,999),pts:open?Math.max(20,int(x.pts,100)):0}})}
+function applySave(m){m.forEach((x,i)=>Object.assign(st[i],x));xp=st.reduce((n,x)=>n+x.pts,0);const next=st.findIndex(x=>!x.done);cur=next<0?L.length:next;intro=false}
+$("ld").onclick=()=>$("ldFile").click();
+$("ldFile").onchange=async e=>{const file=e.target.files[0];e.target.value="";if(!file)return;let m;
+try{m=readSave(await file.text())}catch(err){notice("Can\u2019t load this file","Choose a keymaster-progress.html file that was downloaded from this game.");return}
+const go=()=>{applySave(m);render()};
+if(hasProgress())warn("Replace your current game?","Loading this file replaces the progress you have now.","Yes, load",go);else go()};
+const RANKS=[[0,"Apprentice"],[570,"Locksmith"],[1140,"Warden"],[1615,"Keymaster"]];
+const st=L.map(()=>({done:false,hint:0,fail:0,pts:0}));let cur=0,xp=0;
+let intro=true;
+/* intro is true for the Field guide, "help" for Instructions, false for missions */
+function renderHelp(){const started=st.some(x=>x.done);$("main").innerHTML=`<h2>Instructions</h2><h3>Save your progress and continue later</h3><p>The game doesn’t save by itself. Refreshing or closing the page starts it over, so download your progress before you stop.</p>
+<p><strong>To save</strong></p><ol class="steps"><li>Select <strong>Download progress</strong> at the top of the page.</li><li>Keep the file, <code>keymaster-progress.html</code>, somewhere you can find it. On a shared computer, use a USB drive or cloud storage.</li></ol>
+<p><strong>To continue</strong></p><ol class="steps"><li>Open the game and select <strong>Load progress</strong>.</li><li>Choose your most recent <code>keymaster-progress.html</code> file. The game picks up at your next mission.</li></ol>
+<p>On a computer, you can also double-click the file to open the game right where you left off. The file doesn’t update as you play, so download a new one each time you stop.</p>
+<div class="row"><button class="b" id="go">${started?"Back to missions":"Start mission 1"}</button></div>`;$("go").onclick=()=>{intro=false;render()}}
+function renderGuide(){const started=st.some(x=>x.done);$("main").innerHTML=`<h2>Field guide</h2><p>OpenSSL is one command-line tool with many subcommands. Read this once, then come back any time from the sidebar.</p>
+<h3>How every command is shaped</h3><p><code>openssl &lt;subcommand&gt; [options] [files]</code></p><p>Options start with a dash and usually take one value: <code>-in cert.pem</code>. Most subcommands read with <code>-in</code> and write with <code>-out</code>. For help, run <code>openssl help</code> or <code>openssl &lt;subcommand&gt; -help</code>.</p>
+<h3>Subcommands you’ll use</h3><div class="gt-wrap"><table class="gt"><tr><th>Subcommand</th><th>Use it to</th><th>Mission</th></tr>
+<tr><td>genrsa</td><td>Create an RSA private key (<code>genpkey</code> is the newer, algorithm-neutral version)</td><td>1</td></tr>
+<tr><td>rsa</td><td>Work with an existing RSA key: extract the public key or add a passphrase</td><td>14, 15</td></tr>
+<tr><td>req</td><td>Create certificate requests (CSRs) and self-signed certificates</td><td>2, 3</td></tr>
+<tr><td>x509</td><td>Inspect, convert or sign certificates</td><td>4, 10</td></tr>
+<tr><td>dgst</td><td>Hash files (SHA-256 and others) and create or verify digital signatures</td><td>5, 18, 19</td></tr>
+<tr><td>enc</td><td>Encrypt and decrypt with a passphrase (symmetric)</td><td>6, 7, 13</td></tr>
+<tr><td>pkeyutl</td><td>Encrypt and decrypt with a key pair (asymmetric)</td><td>16, 17</td></tr>
+<tr><td>rand</td><td>Produce secure random bytes for tokens and keys</td><td>8</td></tr>
+<tr><td>s_client</td><td>Open a TLS connection to debug a server</td><td>9</td></tr>
+<tr><td>verify</td><td>Check a certificate against a trust chain</td><td>11</td></tr>
+<tr><td>pkcs12</td><td>Bundle or unpack key + cert in a .p12/.pfx file</td><td>12</td></tr></table></div>
+<h3>Options you’ll meet</h3><div class="gt-wrap"><table class="gt"><tr><th>Option</th><th>Meaning</th></tr>
+<tr><td>-in / -out</td><td>Input file / output file</td></tr>
+<tr><td>-key / -keyout</td><td>Use an existing private key / save a newly made one</td></tr>
+<tr><td>-new</td><td>Start a new certificate request</td></tr>
+<tr><td>-x509</td><td>Output a certificate instead of a request</td></tr>
+<tr><td>-newkey rsa:2048</td><td>Generate a fresh key of this type and size on the fly</td></tr>
+<tr><td>-days N</td><td>Validity period of a certificate you create</td></tr>
+<tr><td>-nodes</td><td>Leave the private key unencrypted (no passphrase)</td></tr>
+<tr><td>-text / -noout</td><td>Print readable details / suppress the raw encoded block</td></tr>
+<tr><td>-enddate</td><td>Print only the expiry date</td></tr>
+<tr><td>-sha256</td><td>Choose the hash algorithm for <code>dgst</code></td></tr>
+<tr><td>-aes-256-cbc</td><td>Choose the cipher for <code>enc</code></td></tr>
+<tr><td>-pbkdf2 / -salt</td><td>Strong passphrase-to-key derivation / random salt</td></tr>
+<tr><td>-d</td><td>Decrypt (with <code>enc</code>)</td></tr>
+<tr><td>-k / -pass pass:…</td><td>Give the password inside the command instead of being asked for it (see Key ideas)</td></tr>
+<tr><td>-hex / -base64</td><td>Print binary output as text</td></tr>
+<tr><td>-connect host:port</td><td>Server to dial with <code>s_client</code></td></tr>
+<tr><td>-subj "/CN=example.com"</td><td>Skip the interactive questions by giving the subject inline</td></tr>
+<tr><td>-CAfile</td><td>Trusted root certificate(s) for <code>verify</code></td></tr>
+<tr><td>-untrusted</td><td>Intermediate certificates used to build the chain</td></tr>
+<tr><td>-export</td><td>Create a PKCS#12 bundle</td></tr>
+<tr><td>-inkey</td><td>Key to use with <code>pkeyutl</code>, or the private key to put in a PKCS#12 bundle</td></tr>
+<tr><td>-pubout / -pubin</td><td>Output the public key / the key you’re giving is a public key</td></tr>
+<tr><td>-aes256</td><td>Protect a private key with a passphrase (with <code>rsa</code>)</td></tr>
+<tr><td>-encrypt / -decrypt</td><td>Encrypt or decrypt with <code>pkeyutl</code></td></tr>
+<tr><td>-sign / -verify</td><td>Sign with a private key / check a signature with a public key (with <code>dgst</code>)</td></tr>
+<tr><td>-signature</td><td>Signature file to check</td></tr></table></div>
+<h3>Key ideas</h3><p><strong>Which key when:</strong> encrypt with the public key and decrypt with the private key. Sign with the private key and verify with the public key.</p><p><strong>Same file, different output:</strong> <code>enc</code> adds a new random salt each time, so encrypting the same file twice with the same password gives different results. Both decrypt correctly.</p><p><strong>Base64:</strong> writes binary data using only A–Z, a–z, 0–9, <code>+</code> and <code>/</code>, with <code>=</code> as padding at the end. It makes data easy to copy, but it isn’t encryption. Anyone can decode it.</p><p><strong>“bad decrypt”:</strong> usually means a wrong password, or options that don’t match the ones used to encrypt.</p><p><strong>RSA is for small data:</strong> a 2048-bit key can encrypt at most 245 bytes with the default padding. For larger files, encrypt the file with AES, then encrypt the AES key with RSA.</p><p><strong>Signing isn’t hiding:</strong> anyone can still read a signed document. The signature shows who signed it and that it hasn’t changed.</p><p><strong>Any change breaks a signature:</strong> editing one character, space or newline turns “Verified OK” into “Verification failure”.</p><p><strong>Passwords in commands:</strong> <code>-k P@ssw0rd</code> and <code>-pass pass:P@ssw0rd</code> are handy for practice, but the password can stay in your command history and may be visible to other users on the computer. With real secrets, leave them out and let OpenSSL ask.</p>
+<h3>Good to know</h3><p><strong>Formats:</strong> PEM is text between <code>-----BEGIN …-----</code> lines and is the usual default. DER is the binary form. Switch with <code>-inform</code> and <code>-outform</code>.</p><p><strong>Keys vs certificates:</strong> the private key stays secret. The CSR and certificate contain only the public part and are safe to share.</p>
+<div class="row"><button class="b" id="go">${started?"Back to missions":"Start mission 1"}</button></div>`;$("go").onclick=()=>{intro=false;render()}}
+const lockSvg=o=>`<svg class="lock${o?" open":""}" viewBox="0 0 48 56" aria-hidden="true"><path class="sh" d="M14 26V16a10 10 0 0 1 20 0v10" fill="none" stroke-width="5" stroke-linecap="round"/><rect x="6" y="26" width="36" height="26" rx="5"/><circle cx="24" cy="38" r="4" style="fill:var(--panel)"/></svg>`;
+function unlocked(i){return i===0||st[i-1].done}
+function renderNav(){const n=$("nav");n.innerHTML="";[[true,"Field guide"],["help","Instructions"]].forEach(([v,name])=>{const g=document.createElement("button");if(intro===v)g.setAttribute("aria-current","true");g.innerHTML=`<span class="dot" style="border-style:dashed"></span>${name}`;g.onclick=()=>{intro=v;render()};n.appendChild(g)});L.forEach((m,i)=>{const b=document.createElement("button");b.disabled=!unlocked(i);if(!intro&&i===cur)b.setAttribute("aria-current","true");b.innerHTML=`<span class="dot${st[i].done?" done":""}"></span>${m.t}`;b.onclick=()=>{intro=false;cur=i;render()};n.appendChild(b)})}
+function renderStats(){$("xp").textContent=xp;let r=RANKS[0][1];RANKS.forEach(x=>{if(xp>=x[0])r=x[1]});$("rank").textContent=r}
+function add(log,cls,txt){const p=document.createElement(cls==="cmd"?"div":"p");p.className=cls;p.textContent=txt;log.appendChild(p);log.scrollTop=log.scrollHeight}
+function render(){renderNav();renderStats();if(intro){intro==="help"?renderHelp():renderGuide();return}const m=L[cur],s=st[cur];
+if(st.every(x=>x.done)&&cur===L.length){$("main").innerHTML=`<div class="win">${lockSvg(true)}<h2>Vault open. You’re a ${$("rank").textContent}.</h2><p>You scored ${xp} of ${L.length*100} XP. Replay any mission to beat your score, or try the same commands on your own machine with <code>openssl help</code>.</p><button class="b" id="again">Replay from the start</button></div>`;$("again").onclick=()=>{cur=0;render()};return}
+$("main").innerHTML=`<div class="top"><div><h2>${m.t}</h2><div style="color:var(--mute)">Mission ${cur+1} of ${L.length}</div></div>${lockSvg(s.done)}</div>
+<p>${m.s}</p><div class="task">${m.g}</div>
+<div class="term" id="term" aria-label="Terminal"><div id="log"></div><label class="prompt"><span>$</span><input id="inp" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="openssl …" aria-label="Command"></label></div>
+<div class="row"><button class="b ghost" id="hb">Hint</button><span id="fb" aria-live="polite"></span></div><div class="hint" id="hint"></div><div id="res"></div>`;
+const inp=$("inp"),log=$("log");
+if(s.done){add(log,"cmd","$ "+m.ans);add(log,"res",m.out);showRes()}
+if(s.hint>=1)showHint();
+inp.onkeydown=e=>{if(e.key==="Enter")run(inp.value)};
+$("hb").onclick=()=>{if(s.hint<2)s.hint++;showHint()};
+if(!s.done)inp.focus({preventScroll:true})}
+function showHint(){const m=L[cur],s=st[cur];let h=m.h;if(s.hint>=2)h+=`<br>Full answer: <code>${m.ans}</code>`;$("hint").innerHTML=h;$("hb").textContent=s.hint>=2?"Answer shown":"Need the answer?"}
+function run(raw){const m=L[cur],s=st[cur],log=$("log"),inp=$("inp"),fb=$("fb");const c=raw.trim().replace(/\s+/g," ");if(!c)return;inp.value="";add(log,"cmd","$ "+c);
+if(s.done){add(log,"res","Already solved. Try the next mission.");return}
+if(!/^openssl\b/.test(c)){add(log,"err",c.split(" ")[0]+": command not found. Start with openssl.");fb.className="bad";fb.textContent="Every command starts with openssl.";s.fail++;return}
+const miss=m.ok.filter(r=>!r[0].test(c));
+if(miss.length){s.fail++;add(log,"err","openssl: that won’t do the job yet.");fb.className="bad";fb.textContent="Still missing: "+miss.map(x=>x[1]).join(", ")+".";if(s.fail>=3&&s.hint<1){s.hint=1;showHint()}return}
+s.done=true;s.pts=Math.max(20,100-s.hint*25-s.fail*10);xp+=s.pts;add(log,"res",m.out);fb.className="ok";fb.textContent=`Lock open. +${s.pts} XP`;
+document.querySelector(".lock").classList.add("open");renderNav();renderStats();showRes()}
+function showRes(){const m=L[cur];const last=cur===L.length-1;$("res").innerHTML=`<div class="res-box"><strong>What each part does</strong><dl>${m.a.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join("")}</dl><p class="tip">${m.tip}</p><button class="b" id="nx">${last?"Open the vault":"Next mission"}</button></div>`;
+$("nx").onclick=()=>{cur=last?L.length:cur+1;if(cur<L.length||st.every(x=>x.done))render();else render()}}
+if($("saved").textContent.trim()){try{applySave(readSave($("saved").textContent))}catch(e){}}
+render();
+/* Dark mode: follows the device until the visitor picks a theme */
+(function(){
+const root=document.documentElement,btn=$("themeBtn"),mq=matchMedia("(prefers-color-scheme:dark)");
+const isDark=()=>{const t=root.getAttribute("data-theme");return t?t==="dark":mq.matches};
+const label=()=>{btn.textContent=isDark()?"Light mode":"Dark mode"};
+btn.onclick=()=>{const t=isDark()?"light":"dark";root.setAttribute("data-theme",t);try{localStorage.setItem("pbq-theme",t)}catch(e){}label()};
+if(mq.addEventListener)mq.addEventListener("change",label);
+label();
+})();
+</script>
+</body>
+</html>
